@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Messages From Me</title>
+  <style>
+    body {
+      background: #1e1e2f;
+      color: #f0f0f5;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    h1 {
+      font-size: 2.5em;
+      margin-bottom: 0;
+    }
+
+    p.subtitle {
+      margin-top: 5px;
+      font-size: 1.2em;
+      color: #c0c0c8;
+    }
+
+    .emoji-buttons, .special {
+      margin: 20px 0;
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-size: 2em;
+      padding: 15px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    button:hover {
+      transform: scale(1.2);
+      box-shadow: 0 0 15px #ffb3b3;
+    }
+
+    #output {
+      background: #2a2a3d;
+      padding: 20px;
+      border-radius: 12px;
+      margin-top: 20px;
+      width: 90%;
+      max-width: 600px;
+      min-height: 200px;
+      white-space: pre-wrap;
+      transition: transform 0.3s ease, background 0.3s ease;
+    }
+
+    #output.pop {
+      transform: scale(1.05);
+      background: #3a3a57;
+    }
+
+    small {
+      display: block;
+      margin-top: 10px;
+      text-align: right;
+      color: #aaa;
+    }
+
+    .special button {
+      font-size: 1em;
+      padding: 12px 20px;
+      background: #6b5b95;
+      color: #f0f0f5;
+      border-radius: 15px;
+      font-weight: bold;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .special button:hover {
+      transform: scale(1.1);
+      box-shadow: 0 0 15px #c0a0ff;
+    }
+
+    /* Confetti animation */
+    .confetti {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      top: 0;
+      animation: fall 2s linear forwards;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(0) rotate(0deg); opacity:1; }
+      100% { transform: translateY(600px) rotate(360deg); opacity:0; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>hey, it’s me.</h1>
+  <p class="subtitle">How are you feeling today?</p>
+
+  <div class="emoji-buttons">
+    <button onclick="showMessage('sad')">😞</button>
+    <button onclick="showMessage('tired')">😴</button>
+    <button onclick="showMessage('angry')">😠</button>
+    <button onclick="showMessage('confused')">😕</button>
+    <button onclick="showMessage('okay')">🙂</button>
+    <button onclick="showMessage('hopeful')">✨</button>
+  </div>
+
+  <div class="special">
+    <button onclick="unsureMessage()">When you’re unsure of everything</button>
+  </div>
+
+  <div id="output"></div>
+
+  <script>
+    let emojiClickCount = 0;
+    const clickSound = new Audio('https://www.soundjay.com/buttons/sounds/button-16.mp3');
+
+    // ----- Mood Messages (20 each: 10 serious + 10 funny/shady) -----
+    const messages = {
+      sad: [
+        // Serious
+        "I know today feels heavier than it should.\nYou don’t have to explain it to me.\nI’m still here.",
+        "If all you did today was get through it, that’s enough.\nI’m serious.",
+        "You don’t need to hide this feeling from me.\nIt doesn’t scare me away.",
+        "I wish I could make this easier for you.\nSince I can’t, I’ll sit with you in it.",
+        "Even on days you feel distant, you’re not distant to me.",
+        "You’re not broken for feeling like this.\nYou’re human.\nAnd I care about you.",
+        "Please don’t measure your worth by how hard today feels.",
+        "I know it hurts in a quiet way.\nThose are the hardest kinds.\nI see you.",
+        "You don’t have to be strong right now.\nYou don’t have to be anything.",
+        "If you need to cry, shut down, or just exist—I’m not judging any of it.",
+        // Funny/Shady
+        "Oh wow, sad again? You really like drama, huh? 😏",
+        "Your sad vibes are impressive… really.",
+        "Feeling down? Should I fetch popcorn for this episode? 🍿",
+        "You look cute when you sulk, just saying.",
+        "Sad but stylish. That’s a talent.",
+        "I see that sadness. Very theatrical, 10/10.",
+        "Ah yes, the expert in brooding is back.",
+        "Cry all you want; I’ll judge silently. 😏",
+        "Drama queen/king strikes again. Proud of you.",
+        "Sadness level: professional. Do you have a diploma for this?"
+      ],
+      tired: [
+        // Serious
+        "You’ve been carrying more than you admit.\nIt makes sense that you’re tired.",
+        "Rest doesn’t undo your effort.\nIt honors it.",
+        "You don’t need to earn a break.\nYou already deserve one.",
+        "If you stop pushing for a while, nothing about you becomes less.",
+        "I hope you let yourself rest without apologizing for it.",
+        "Being tired doesn’t mean you’re failing.\nIt means you’ve been trying.",
+        "You’re allowed to move slowly today.\nOr not at all.",
+        "I’m proud of you, even when all you have left is 'still here.'",
+        "You don’t owe productivity to anyone.\nNot even yourself.",
+        "If you need permission to stop for a bit—this is it.",
+        // Funny/Shady
+        "Sleeping again? You’re training for a nap Olympics. 🏅",
+        "Tired? Or just avoiding responsibilities? 😏",
+        "Wow, that yawn is contagious.",
+        "Professional couch potato strikes again.",
+        "Are you sleepy or just lazy? Hard to tell. 😆",
+        "I see your tiredness… and I raise it an extra nap.",
+        "Sleepy mode activated. Life deactivated. 😴",
+        "Yawns incoming… should I call a doctor? Or popcorn? 🍿",
+        "Tired energy level: maximum drama queen/king.",
+        "Nap first, adulting later. Classic you."
+      ],
+      angry: [
+        // Serious
+        "I know this is frustrating.\nYou’re allowed to feel that.",
+        "Please don’t turn this anger inward.\nYou didn’t fail.",
+        "You tried harder than you think.\nI noticed.",
+        "Being upset doesn’t make you difficult.\nIt makes you honest.",
+        "I wish things had gone easier for you.\nYou deserved that.",
+        "You don’t need to calm down for me.\nI’m not going anywhere.",
+        "This feeling makes sense, even if the situation doesn’t.",
+        "You don’t have to fix this right now.\nYou can just feel it.",
+        "I believe you did the best you could with what you had.",
+        "When this passes—and it will—you’ll still be you.\nAnd that’s more than enough.",
+        // Funny/Shady
+        "Anger level: chef’s special today. 🍲",
+        "Ohhh, the rage is real! 😏",
+        "Someone’s spicy today… watch out world!",
+        "Angry again? Should I get popcorn? 🍿",
+        "Steaming like a kettle… classic.",
+        "Warning: mood volcano active. 🌋",
+        "Rage mode engaged. Are you unstoppable? 😆",
+        "Fuming… very stylish actually.",
+        "Anger suit: activated. Very intimidating.",
+        "Hot temper, hotter person. 🔥"
+      ],
+      confused: [
+        // Serious
+        "You don’t need all the answers yet.\nReally.",
+        "Not knowing what comes next doesn’t mean you’re lost.",
+        "You’re allowed to figure this out slowly.\nI won’t rush you.",
+        "I trust you, even when you don’t trust yourself.",
+        "Being unsure doesn’t erase everything you’ve already done.",
+        "You’re not behind.\nYou’re just on your own timeline.",
+        "It’s okay if things don’t make sense right now.\nThey don’t have to.",
+        "I believe in your ability to find your way through this.",
+        "You don’t need clarity today.\nYou just need time.",
+        "Wherever you land, I’m still on your side.",
+        // Funny/Shady
+        "Confused again? Human puzzle strikes! 🧩",
+        "Lost your keys or your mind? 😂",
+        "Ah yes, the master of 'huh?'",
+        "Brains in sleep mode? Very relatable.",
+        "This confusion is almost artistic.",
+        "Directionless? Bold strategy.",
+        "Are you lost or just practicing suspense?",
+        "Confusion: 100%. Coolness: 100%. 😎",
+        "Huh… indeed. Profound. 😏",
+        "The ultimate 'wait, what?' champion returns."
+      ],
+      okay: [
+        // Serious
+        "I’m glad you’re here right now.\nThat’s it. That’s the message.",
+        "You don’t need a big feeling for today to matter.",
+        "I like you on the ordinary days too.",
+        "This version of you—right now—is enough for me.",
+        "Nothing needs to happen next.\nYou can just be here.",
+        "I hope today feels a little lighter knowing someone checked in.",
+        "You don’t have to make this moment special.\nIt already is.",
+        "I’m happy you exist exactly like this.",
+        "Sometimes 'okay' is actually really good.",
+        "I don’t need more from you than this.",
+        // Funny/Shady
+        "Okay? That’s suspiciously boring. 😏",
+        "Someone’s being okay to confuse everyone. 😎",
+        "Oh look, Mr/Ms Okay is here again.",
+        "Balanced energy? Or lazy vibes? 😂",
+        "Okay… fine. That’s almost too normal.",
+        "Neutral vibes activated. Classic you.",
+        "Being okay looks… well… okay.",
+        "Hmm, okay level: expert. 😏",
+        "Ordinary you is still fabulous.",
+        "Okay-ish? I see what you did there."
+      ],
+      hopeful: [
+        // Serious
+        "I see that little spark.\nI’m smiling about it.",
+        "Hold onto this feeling.\nI’ll hold onto it with you.",
+        "You deserve moments like this.\nDon’t talk yourself out of them.",
+        "I believe in what you’re building, even if it’s still blurry.",
+        "Good things finding you doesn’t surprise me at all.",
+        "I’m really happy for you right now.\nTruly.",
+        "Let yourself enjoy this without waiting for it to disappear.",
+        "You earned this feeling more than you know.",
+        "I hope you remember this moment on harder days.",
+        "This is proof you’re moving forward—even gently counts.",
+        // Funny/Shady
+        "Hopeful, huh? Watch out world! 😏",
+        "Ah yes, the master of positivity strikes. 🎭",
+        "Glowing optimism… very suspicious.",
+        "Sunshine vibes activated. Careful. 🌞",
+        "Hopeful energy: maximum alertness. 😎",
+        "Smiles incoming. World beware.",
+        "Too much hope? Never. 😉",
+        "Optimistic vibes: level legend.",
+        "Positive vibes… secretly plotting world domination.",
+        "Happiness suit: equipped. Ready to conquer!"
+      ]
+    };
+
+    const unsureMessages = [
+      `Hey.
+
+I don’t know what you’re unsure of.  
+I don’t know which thoughts are weighing on you,  
+or which corners of your mind feel like they’re spinning.  
+I don’t know if it’s something small, something enormous,  
+or just everything all at once.
+
+And that’s okay.  
+I don’t need to know.  
+I just care about you.  
+
+Breathe. Sit. I see you.  
+I’m rooting for you, even in uncertainty.`
+    ];
+
+    const hiddenMessage = `Hey.
+
+You found this!  
+That matters.  
+I made this because I care about you.  
+— me`;
+
+    function showMessage(mood) {
+      const msgs = messages[mood];
+      const message = msgs[Math.floor(Math.random() * msgs.length)];
+      const output = document.getElementById("output");
+      output.innerText = message + "\n\n— me";
+
+      clickSound.currentTime = 0;
+      clickSound.play();
+
+      output.classList.add("pop");
+      setTimeout(() => output.classList.remove("pop"), 300);
+
+      emojiClickCount++;
+      maybeShowHiddenMessage();
+    }
+
+    function unsureMessage() {
+      const message = unsureMessages[Math.floor(Math.random() * unsureMessages.length)];
+      const output = document.getElementById("output");
+      output.innerText = message + "\n\n— me";
+
+      clickSound.currentTime = 0;
+      clickSound.play();
+
+      output.classList.add("pop");
+      setTimeout(() => output.classList.remove("pop"), 300);
+    }
+
+    function maybeShowHiddenMessage() {
+      const alreadySeen = localStorage.getItem("hiddenSeen");
+      if (!alreadySeen && emojiClickCount >= 5) {
+        localStorage.setItem("hiddenSeen", "true");
+        const output = document.getElementById("output");
+        output.innerText = hiddenMessage;
+
+        for (let i = 0; i < 30; i++) {
+          const confetti = document.createElement("div");
+          confetti.classList.add("confetti");
+          confetti.style.left = Math.random() * window.innerWidth + "px";
+          confetti.style.background = `hsl(${Math.random()*360}, 70%, 60%)`;
+          document.body.appendChild(confetti);
+          setTimeout(() => confetti.remove(), 2000);
+        }
+      }
+    }
+  </script>
+
+</body>
+</html>
